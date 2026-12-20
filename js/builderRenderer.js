@@ -7,7 +7,6 @@ function renderBuilder() {
 	const canvas = document.createElement("canvas");
 
 	canvas.id = "builderCanvas";
-
 	canvas.style.touchAction = "none";
 
 	const clueSize = 40;
@@ -26,7 +25,6 @@ function renderBuilder() {
 
 	// Background
 	ctx.fillStyle = "#ffffff";
-
 	ctx.fillRect(0, 0, canvas.width, canvas.height);
 
 	// Draw dark clue gutters
@@ -38,19 +36,27 @@ function renderBuilder() {
 	// Top column-clue gutter
 	ctx.fillRect(clueSize, 0, canvas.width - clueSize, clueSize);
 
+	const gridX = clueSize;
+	const gridY = clueSize;
+	const gridWidth = builderWidth * cellSize;
+	const gridHeight = builderHeight * cellSize;
+
+	// Clip tiles and grid lines to the rounded grid shape
+	ctx.save();
+
+	ctx.beginPath();
+	ctx.roundRect(gridX, gridY, gridWidth, gridHeight, 8);
+	ctx.clip();
+
 	// Draw tiles using tileRenderer
 	for (let row = 0; row < builderHeight; row++) {
 		for (let col = 0; col < builderWidth; col++) {
-			const x = clueSize + col * cellSize;
-
-			const y = clueSize + row * cellSize;
+			const x = gridX + col * cellSize;
+			const y = gridY + row * cellSize;
 
 			drawBuilderTile(ctx, row, col, x, y, cellSize);
 		}
 	}
-
-	// Draw row and column clues
-	drawBuilderClues(ctx, canvas, cellSize, clueSize);
 
 	// Draw validation X overlays
 	const invalidCells = getInvalidCells();
@@ -58,15 +64,33 @@ function renderBuilder() {
 	for (const key of invalidCells) {
 		const [row, col] = key.split(",").map(Number);
 
-		const x = clueSize + col * cellSize;
-
-		const y = clueSize + row * cellSize;
+		const x = gridX + col * cellSize;
+		const y = gridY + row * cellSize;
 
 		drawInvalidX(ctx, x, y, cellSize);
 	}
 
-	// Grid goes on top of everything.
+	// Draw grid lines
 	drawBuilderGrid(ctx, canvas, cellSize, clueSize);
+
+	ctx.restore();
+
+	// Yellow rounded border around the grid only
+	ctx.strokeStyle = "#facc15";
+	ctx.lineWidth = 3;
+
+	ctx.beginPath();
+	ctx.roundRect(
+		gridX + 1.5,
+		gridY + 1.5,
+		gridWidth - 3,
+		gridHeight - 3,
+		8
+	);
+	ctx.stroke();
+
+	// Draw row and column clues
+	drawBuilderClues(ctx, canvas, cellSize, clueSize);
 
 	setupBuilderInput();
 }
@@ -105,11 +129,8 @@ function drawBuilderGrid(ctx, canvas, cellSize, clueSize) {
 		const y = clueSize + row * cellSize;
 
 		ctx.beginPath();
-
 		ctx.moveTo(clueSize, y);
-
 		ctx.lineTo(canvas.width, y);
-
 		ctx.stroke();
 	}
 
@@ -118,29 +139,10 @@ function drawBuilderGrid(ctx, canvas, cellSize, clueSize) {
 		const x = clueSize + col * cellSize;
 
 		ctx.beginPath();
-
 		ctx.moveTo(x, clueSize);
-
 		ctx.lineTo(x, canvas.height);
-
 		ctx.stroke();
 	}
-
-	// Draw rounded outer border around clues and grid
-	ctx.strokeStyle = "#000000";
-	ctx.lineWidth = 3;
-
-	ctx.beginPath();
-
-	ctx.roundRect(
-		1.5,
-		1.5,
-		canvas.width - 3,
-		canvas.height - 3,
-		8
-	);
-
-	ctx.stroke();
 }
 
 function drawBuilderClues(ctx, canvas, cellSize, clueSize) {
