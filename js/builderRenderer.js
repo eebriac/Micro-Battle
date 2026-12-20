@@ -1,150 +1,56 @@
-const spriteImages = {
-	ship_1_s: new Image(),
-	ship_2_s: new Image(),
-	ship_3_s: new Image(),
-	ship_4_s: new Image(),
 
-	ship_top_s: new Image(),
-	ship_mid_s: new Image(),
-	ship_end_s: new Image(),
-	ship_unk_s: new Image(),
+function renderBuilder() {
+	const container = document.getElementById("builderBoard");
 
-	ship_1: new Image(),
-	ship_top: new Image(),
-	ship_mid: new Image(),
-	ship_end: new Image(),
-};
-
-const inventorySprites = {
-	scout: spriteImages.ship_1_s,
-	cruiser: spriteImages.ship_2_s,
-	frigate: spriteImages.ship_3_s,
-	battleship: spriteImages.ship_4_s,
-};
-
-function loadSprite(image, src) {
-	image.onload = () => {
-		const board = document.getElementById("board");
-
-		if (puzzle && board) {
-			renderBoard();
-		}
-	};
-
-	image.onerror = () => {
-		console.error(`Failed to load sprite: ${src}`);
-	};
-
-	image.src = src;
-}
-
-loadSprite(spriteImages.ship_1_s, "assets/sprites/microbes/ship/ship_1_s.png");
-
-loadSprite(spriteImages.ship_2_s, "assets/sprites/microbes/ship/ship_2_s.png");
-
-loadSprite(spriteImages.ship_3_s, "assets/sprites/microbes/ship/ship_3_s.png");
-
-loadSprite(spriteImages.ship_4_s, "assets/sprites/microbes/ship/ship_4_s.png");
-
-loadSprite(
-	spriteImages.ship_top_s,
-	"assets/sprites/microbes/ship/ship_top_s.png"
-);
-
-loadSprite(
-	spriteImages.ship_mid_s,
-	"assets/sprites/microbes/ship/ship_mid_s.png"
-);
-
-loadSprite(
-	spriteImages.ship_end_s,
-	"assets/sprites/microbes/ship/ship_end_s.png"
-);
-
-loadSprite(
-	spriteImages.ship_unk_s,
-	"assets/sprites/microbes/ship/ship_unk_s.png"
-);
-
-loadSprite(spriteImages.ship_1, "assets/sprites/microbes/ship/ship_1.png");
-
-loadSprite(spriteImages.ship_top, "assets/sprites/microbes/ship/ship_top.png");
-
-loadSprite(spriteImages.ship_mid, "assets/sprites/microbes/ship/ship_mid.png");
-
-loadSprite(spriteImages.ship_end, "assets/sprites/microbes/ship/ship_end.png");
-
-function renderBoard() {
-	const inventoryRowHeight = 45;
-	const inventoryPadding = 10;
-	const inventoryColumns = 2;
-	const clueSize = 40;
-
-	const inventoryRows = Math.ceil(puzzle.inventory.length / inventoryColumns);
-
-	const inventoryHeight =
-		inventoryPadding * 2 + inventoryRows * inventoryRowHeight;
-
-	const availableWidth = window.innerWidth;
-
-	const cellSize = Math.floor((availableWidth - clueSize) / puzzle.width);
-
-	// Canvas setup
-	const board = document.getElementById("board");
-
-	board.innerHTML = "";
+	container.innerHTML = "";
 
 	const canvas = document.createElement("canvas");
 
-	canvas.id = "gameCanvas";
+	canvas.id = "builderCanvas";
+
 	canvas.style.touchAction = "none";
 
-	canvas.height = inventoryHeight + clueSize + puzzle.height * cellSize;
+	const clueSize = 40;
 
-	canvas.width = clueSize + puzzle.width * cellSize;
+	const availableWidth = window.innerWidth;
 
-	board.appendChild(canvas);
+	const cellSize = Math.floor((availableWidth - clueSize) / builderWidth);
+
+	canvas.width = clueSize + builderWidth * cellSize;
+
+	canvas.height = clueSize + builderHeight * cellSize;
+
+	container.appendChild(canvas);
 
 	const ctx = canvas.getContext("2d");
 
-	// Clear canvas
+	// Background
 	ctx.fillStyle = "#ffffff";
+
 	ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-	// Draw inventory
-	drawInventory(ctx, inventoryHeight);
-
-	// Board geometry
-	const boardTop = inventoryHeight;
-
-	const boardBottom = boardTop + clueSize + puzzle.height * cellSize;
 
 	// Draw dark clue gutters
 	ctx.fillStyle = "#1f2937";
 
 	// Left row-clue gutter
-	ctx.fillRect(0, boardTop, clueSize, boardBottom - boardTop);
+	ctx.fillRect(0, 0, clueSize, canvas.height);
 
 	// Top column-clue gutter
-	ctx.fillRect(
-		clueSize,
-		boardTop,
-		canvas.width - clueSize,
-		clueSize
-	);
+	ctx.fillRect(clueSize, 0, canvas.width - clueSize, clueSize);
 
-	// Draw player tiles first
-	for (let row = 0; row < puzzle.height; row++) {
-		for (let col = 0; col < puzzle.width; col++) {
-			const tile = getTile(row, col);
-
+	// Draw tiles using tileRenderer
+	for (let row = 0; row < builderHeight; row++) {
+		for (let col = 0; col < builderWidth; col++) {
 			const x = clueSize + col * cellSize;
 
-			const y = boardTop + clueSize + row * cellSize;
+			const y = clueSize + row * cellSize;
 
-			drawTile(ctx, tile, x, y, cellSize, row, col);
+			drawBuilderTile(ctx, row, col, x, y, cellSize);
 		}
 	}
+
+	// Draw row and column clues
+	drawBuilderClues(ctx, canvas, cellSize, clueSize);
 
 	// Draw validation X overlays
 	const invalidCells = getInvalidCells();
@@ -154,18 +60,49 @@ function renderBoard() {
 
 		const x = clueSize + col * cellSize;
 
-		const y = boardTop + clueSize + row * cellSize;
+		const y = clueSize + row * cellSize;
 
 		drawInvalidX(ctx, x, y, cellSize);
 	}
 
-	// Draw grid on top of tiles
+	// Grid goes on top of everything.
+	drawBuilderGrid(ctx, canvas, cellSize, clueSize);
+
+	setupBuilderInput();
+}
+
+function drawBuilderTile(ctx, row, col, x, y, cellSize) {
+	const solutionTile = puzzle.solution[row][col];
+
+	const initialTile = puzzle.initialState[row][col];
+
+	// Solution mode uses normal rendering.
+	if (builderMode === "solution") {
+		drawTile(ctx, solutionTile, x, y, cellSize, row, col);
+
+		return;
+	}
+
+	// Initial-state mode:
+	// Always draw the solution underneath.
+	ctx.save();
+
+	if (initialTile === EMPTY) {
+		ctx.globalAlpha = 0.25;
+	}
+
+	drawTile(ctx, solutionTile, x, y, cellSize, row, col);
+
+	ctx.restore();
+}
+
+function drawBuilderGrid(ctx, canvas, cellSize, clueSize) {
 	ctx.strokeStyle = "#000000";
 	ctx.lineWidth = 1;
 
 	// Horizontal lines
-	for (let row = 0; row <= puzzle.height; row++) {
-		const y = boardTop + clueSize + row * cellSize;
+	for (let row = 0; row <= builderHeight; row++) {
+		const y = clueSize + row * cellSize;
 
 		ctx.beginPath();
 
@@ -177,40 +114,16 @@ function renderBoard() {
 	}
 
 	// Vertical lines
-	for (let col = 0; col <= puzzle.width; col++) {
+	for (let col = 0; col <= builderWidth; col++) {
 		const x = clueSize + col * cellSize;
 
 		ctx.beginPath();
 
-		ctx.moveTo(x, boardTop + clueSize);
+		ctx.moveTo(x, clueSize);
 
-		ctx.lineTo(x, boardBottom);
+		ctx.lineTo(x, canvas.height);
 
 		ctx.stroke();
-	}
-
-	// Draw clues
-	ctx.fillStyle = "#ffffff";
-
-	ctx.font = `${Math.floor(cellSize * 0.45)}px sans-serif`;
-
-	ctx.textAlign = "center";
-	ctx.textBaseline = "middle";
-
-	// Row clues
-	for (let row = 0; row < puzzle.height; row++) {
-		const y = boardTop + clueSize + row * cellSize + cellSize / 2;
-
-		ctx.fillText(puzzle.rowClues[row], clueSize / 2, y);
-	}
-
-	// Column clues
-	for (let col = 0; col < puzzle.width; col++) {
-		const x = clueSize + col * cellSize + cellSize / 2;
-
-		const y = boardTop + clueSize / 2;
-
-		ctx.fillText(puzzle.colClues[col], x, y);
 	}
 
 	// Draw rounded outer border around clues and grid
@@ -221,99 +134,34 @@ function renderBoard() {
 
 	ctx.roundRect(
 		1.5,
-		boardTop + 1.5,
+		1.5,
 		canvas.width - 3,
-		boardBottom - boardTop - 3,
+		canvas.height - 3,
 		8
 	);
 
 	ctx.stroke();
-
-	setupInput(canvas, inventoryHeight);
 }
 
-function drawInventory(ctx, inventoryHeight) {
-	const columnWidth = ctx.canvas.width / 2;
+function drawBuilderClues(ctx, canvas, cellSize, clueSize) {
+	ctx.fillStyle = "#ffffff";
 
-	for (let i = 0; i < puzzle.inventory.length; i++) {
-		const item = puzzle.inventory[i];
+	ctx.font = `${Math.floor(cellSize * 0.45)}px sans-serif`;
 
-		const column = i % 2;
-		const row = Math.floor(i / 2);
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
 
-		const x = column * columnWidth;
+	// Row clues
+	for (let row = 0; row < builderHeight; row++) {
+		const y = clueSize + row * cellSize + cellSize / 2;
 
-		const y = 10 + row * 45;
-
-		drawInventoryItem(ctx, item, x, y, columnWidth, i);
-	}
-}
-
-function drawInventoryItem(ctx, item, x, y, width, index) {
-	const state = inventoryState[index];
-
-	const sprite = inventorySprites[item.entity];
-
-	if (!sprite) {
-		console.warn(`No inventory sprite found for ${item.entity}`);
-		return;
+		ctx.fillText(puzzle.rowClues[row], clueSize / 2, y);
 	}
 
-	const spriteHeight = 30;
+	// Column clues
+	for (let col = 0; col < builderWidth; col++) {
+		const x = clueSize + col * cellSize + cellSize / 2;
 
-	const spriteWidth =
-		sprite.naturalWidth > 0
-			? sprite.naturalWidth * (spriteHeight / sprite.naturalHeight)
-			: spriteHeight;
-
-	const spriteX = x + 10;
-	const spriteY = y + (45 - spriteHeight) / 2;
-
-	// Draw the gray silhouette
-	if (sprite.complete && sprite.naturalWidth > 0) {
-		ctx.drawImage(sprite, spriteX, spriteY, spriteWidth, spriteHeight);
-	}
-
-	// Red X if too many ships of this type have been recognized.
-	if (isInventoryItemOverLimit(item)) {
-		drawInvalidX(ctx, spriteX, spriteY, spriteHeight);
-	}
-
-	// Checkboxes appear immediately after the silhouette.
-	const checkStartX = spriteX + spriteWidth + 12;
-
-	for (let i = 0; i < item.count; i++) {
-		const checked = i < state.completed;
-
-		const checkX = checkStartX + i * 28;
-
-		drawInventoryCheck(ctx, checkX, y + 20, checked);
-	}
-}
-
-function isInventoryItemOverLimit(item) {
-	const count = recognizedShips.filter(
-		(ship) => ship.entity === item.entity
-	).length;
-
-	return count > item.count;
-}
-
-function drawInventoryCheck(ctx, x, y, checked) {
-	const size = 18;
-
-	ctx.strokeStyle = "#000000";
-	ctx.lineWidth = 2;
-
-	ctx.strokeRect(x - size / 2, y - size / 2, size, size);
-
-	if (checked) {
-		ctx.beginPath();
-
-		ctx.moveTo(x - 5, y);
-		ctx.lineTo(x - 1, y + 4);
-		ctx.lineTo(x + 6, y - 5);
-
-		ctx.stroke();
+		ctx.fillText(puzzle.colClues[col], x, clueSize / 2);
 	}
 }
