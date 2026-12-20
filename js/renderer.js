@@ -119,8 +119,21 @@ function renderBoard() {
 
 	const boardBottom = boardTop + clueSize + puzzle.height * cellSize;
 
-	// Draw player tiles first
+	// Draw dark clue gutters
+	ctx.fillStyle = "#1f2937";
 
+	// Left row-clue gutter
+	ctx.fillRect(0, boardTop, clueSize, boardBottom - boardTop);
+
+	// Top column-clue gutter
+	ctx.fillRect(
+		clueSize,
+		boardTop,
+		canvas.width - clueSize,
+		clueSize
+	);
+
+	// Draw player tiles first
 	for (let row = 0; row < puzzle.height; row++) {
 		for (let col = 0; col < puzzle.width; col++) {
 			const tile = getTile(row, col);
@@ -134,7 +147,6 @@ function renderBoard() {
 	}
 
 	// Draw validation X overlays
-
 	const invalidCells = getInvalidCells();
 
 	for (const key of invalidCells) {
@@ -148,7 +160,6 @@ function renderBoard() {
 	}
 
 	// Draw grid on top of tiles
-
 	ctx.strokeStyle = "#000000";
 	ctx.lineWidth = 1;
 
@@ -179,8 +190,7 @@ function renderBoard() {
 	}
 
 	// Draw clues
-
-	ctx.fillStyle = "#000000";
+	ctx.fillStyle = "#ffffff";
 
 	ctx.font = `${Math.floor(cellSize * 0.45)}px sans-serif`;
 
@@ -202,6 +212,22 @@ function renderBoard() {
 
 		ctx.fillText(puzzle.colClues[col], x, y);
 	}
+
+	// Draw rounded outer border around clues and grid
+	ctx.strokeStyle = "#000000";
+	ctx.lineWidth = 3;
+
+	ctx.beginPath();
+
+	ctx.roundRect(
+		1.5,
+		boardTop + 1.5,
+		canvas.width - 3,
+		boardBottom - boardTop - 3,
+		8
+	);
+
+	ctx.stroke();
 
 	setupInput(canvas, inventoryHeight);
 }
