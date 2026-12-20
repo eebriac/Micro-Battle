@@ -1,3 +1,4 @@
+
 const spriteImages = {
 	ship_1_s: new Image(),
 	ship_2_s: new Image(),
@@ -116,8 +117,12 @@ function renderBoard() {
 
 	// Board geometry
 	const boardTop = inventoryHeight;
-
 	const boardBottom = boardTop + clueSize + puzzle.height * cellSize;
+
+	const gridX = clueSize;
+	const gridY = boardTop + clueSize;
+	const gridWidth = puzzle.width * cellSize;
+	const gridHeight = puzzle.height * cellSize;
 
 	// Draw dark clue gutters
 	ctx.fillStyle = "#1f2937";
@@ -133,14 +138,20 @@ function renderBoard() {
 		clueSize
 	);
 
-	// Draw player tiles first
+	// Clip tiles and grid lines to the rounded grid shape
+	ctx.save();
+
+	ctx.beginPath();
+	ctx.roundRect(gridX, gridY, gridWidth, gridHeight, 8);
+	ctx.clip();
+
+	// Draw player tiles
 	for (let row = 0; row < puzzle.height; row++) {
 		for (let col = 0; col < puzzle.width; col++) {
 			const tile = getTile(row, col);
 
-			const x = clueSize + col * cellSize;
-
-			const y = boardTop + clueSize + row * cellSize;
+			const x = gridX + col * cellSize;
+			const y = gridY + row * cellSize;
 
 			drawTile(ctx, tile, x, y, cellSize, row, col);
 		}
@@ -152,9 +163,8 @@ function renderBoard() {
 	for (const key of invalidCells) {
 		const [row, col] = key.split(",").map(Number);
 
-		const x = clueSize + col * cellSize;
-
-		const y = boardTop + clueSize + row * cellSize;
+		const x = gridX + col * cellSize;
+		const y = gridY + row * cellSize;
 
 		drawInvalidX(ctx, x, y, cellSize);
 	}
@@ -165,29 +175,39 @@ function renderBoard() {
 
 	// Horizontal lines
 	for (let row = 0; row <= puzzle.height; row++) {
-		const y = boardTop + clueSize + row * cellSize;
+		const y = gridY + row * cellSize;
 
 		ctx.beginPath();
-
-		ctx.moveTo(clueSize, y);
-
-		ctx.lineTo(canvas.width, y);
-
+		ctx.moveTo(gridX, y);
+		ctx.lineTo(gridX + gridWidth, y);
 		ctx.stroke();
 	}
 
 	// Vertical lines
 	for (let col = 0; col <= puzzle.width; col++) {
-		const x = clueSize + col * cellSize;
+		const x = gridX + col * cellSize;
 
 		ctx.beginPath();
-
-		ctx.moveTo(x, boardTop + clueSize);
-
-		ctx.lineTo(x, boardBottom);
-
+		ctx.moveTo(x, gridY);
+		ctx.lineTo(x, gridY + gridHeight);
 		ctx.stroke();
 	}
+
+	ctx.restore();
+
+	// Yellow rounded border around the grid only
+	ctx.strokeStyle = "#facc15";
+	ctx.lineWidth = 3;
+
+	ctx.beginPath();
+	ctx.roundRect(
+		gridX + 1.5,
+		gridY + 1.5,
+		gridWidth - 3,
+		gridHeight - 3,
+		8
+	);
+	ctx.stroke();
 
 	// Draw clues
 	ctx.fillStyle = "#ffffff";
@@ -199,41 +219,28 @@ function renderBoard() {
 
 	// Row clues
 	for (let row = 0; row < puzzle.height; row++) {
-		const y = boardTop + clueSize + row * cellSize + cellSize / 2;
+		const y = gridY + row * cellSize + cellSize / 2;
 
 		ctx.fillText(puzzle.rowClues[row], clueSize / 2, y);
 	}
 
 	// Column clues
 	for (let col = 0; col < puzzle.width; col++) {
-		const x = clueSize + col * cellSize + cellSize / 2;
-
+		const x = gridX + col * cellSize + cellSize / 2;
 		const y = boardTop + clueSize / 2;
 
 		ctx.fillText(puzzle.colClues[col], x, y);
 	}
 
-	// Draw rounded outer border around clues and grid
-	ctx.strokeStyle = "#000000";
-	ctx.lineWidth = 3;
-
-	ctx.beginPath();
-
-	ctx.roundRect(
-		1.5,
-		boardTop + 1.5,
-		canvas.width - 3,
-		boardBottom - boardTop - 3,
-		8
-	);
-
-	ctx.stroke();
-
 	setupInput(canvas, inventoryHeight);
 }
 
 function drawInventory(ctx, inventoryHeight) {
-	const columnWidth = ctx.canvas.width / 2;
+	const inset = 8;
+	const panelX = inset;
+	const panelY = 4;
+	const panelWidth = ctx.canvas.width - inset * 2;
+	const columnWidth = panelWidth / 2;
 
 	for (let i = 0; i < puzzle.inventory.length; i++) {
 		const item = puzzle.inventory[i];
@@ -241,12 +248,25 @@ function drawInventory(ctx, inventoryHeight) {
 		const column = i % 2;
 		const row = Math.floor(i / 2);
 
-		const x = column * columnWidth;
-
+		const x = panelX + column * columnWidth;
 		const y = 10 + row * 45;
 
 		drawInventoryItem(ctx, item, x, y, columnWidth, i);
 	}
+
+	// Yellow rounded inventory border
+	ctx.strokeStyle = "#facc15";
+	ctx.lineWidth = 3;
+
+	ctx.beginPath();
+	ctx.roundRect(
+		panelX + 1.5,
+		panelY + 1.5,
+		panelWidth - 3,
+		inventoryHeight - panelY - 5,
+		8
+	);
+	ctx.stroke();
 }
 
 function drawInventoryItem(ctx, item, x, y, width, index) {
